@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test deps
+        run: pip install -e ".[dev]" setuptools wheel build
+      - name: Compile-check Python sources
+        run: python -m compileall -q openui_streamlit demo examples tests
+      - name: Run conformance, streaming fuzz, CLI, and AppTest suites
+        run: pytest -v
+      - name: Verify CLI strict check, trace, components, bench, export, and benchmarks
+        run: |
+          openui-streamlit --version
+          python -m openui_streamlit --version
+          openui-streamlit info
+          openui-streamlit components --json > /dev/null
+          openui-streamlit coverage --json > /dev/null
+          openui-streamlit doctor --json > /dev/null
+          openui-streamlit init /tmp/starter_app.py --template close --streaming
+          openui-streamlit check --strict examples/revenue_ops.oui
+          openui-streamlit check --strict examples/exec_close.oui
+          openui-streamlit stream-check examples/revenue_ops.oui --chunk-size 16 --json > /dev/null
+          openui-streamlit stream-check examples/exec_close.oui --chunk-size 16 --json > /dev/null
+          printf 'root = Stack([m])\nm = PyeChart(["A","B"],[1,2])\n' > /tmp/broken.oui
+          openui-streamlit repair /tmp/broken.oui -o /tmp/healed.oui --json > /dev/null
+          openui-streamlit trace examples/revenue_ops.oui
+          openui-streamlit bench --iterations 3
+          openui-streamlit export examples/revenue_ops.oui -o /tmp/exported_app.py --streaming
+          python benchmarks/token_benchmark.py
+          python benchmarks/perf_benchmark.py
+      - name: Verify wheel & clean-room install
+        run: |
+          python -m build --no-isolation
+          python benchmarks/verify_wheel_isolated.py

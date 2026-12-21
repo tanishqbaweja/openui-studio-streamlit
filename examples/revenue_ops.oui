@@ -1,0 +1,11 @@
+$filter = ""
+$sortBy = "mrr"
+root = Stack([header, kpis, chartCard, tableCard])
+header = Card([CardHeader("Revenue & Operations Pulse", "Standalone OpenUI Lang 1.0 sample")], "sunk")
+kpis = OverviewCardBlock([kpi1, kpi2])
+kpi1 = OverviewCardItem("k1", IconText(Icon("dollar-sign"), "inverted", "md", "MRR", "Updated live"), MetricIndicatorInline("$148,200", "vs last month", {direction: "up", value: 14.2}))
+kpi2 = OverviewCardItem("k2", IconText(Icon("users"), "info", "md", "Active Seats", "42 accounts"), MetricIndicatorInline("2,840", "net adds", {direction: "up", value: 8.6}))
+chartCard = Card([CardHeader("Revenue Trend"), AreaChart(["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], [Series("Enterprise", [88000, 96000, 108000, 119000, 134000, 148200])], "natural", "Month", "USD")])
+accounts = Query("get_accounts", {search: $filter, sortBy: $sortBy}, {rows: [{name: "Acme Cloud", mrr: 42000, seats: 620}, {name: "Vertex Robotics", mrr: 18400, seats: 210}]})
+sortedAccounts = @Sort(accounts.rows, $sortBy, "desc")
+tableCard = Card([CardHeader("Accounts"), Table([Col("Account", sortedAccounts.name), Col("MRR ($)", sortedAccounts.mrr, "number"), Col("Seats", sortedAccounts.seats, "number")])])

@@ -1,0 +1,2 @@
+# Streamlit Community Cloud & one-command local install (delegates to pyproject.toml)
+.[llm]
